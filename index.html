@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>模試タイマー</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+```
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 10px;
+        margin: 0;
+    }
+
+    .container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        padding: 20px;
+        max-width: 800px;
+        width: 100%;
+        position: relative;
+        overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+        .container {
+            padding: 40px;
+        }
+    }
+
+    .chime-test-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        padding: 8px 12px;
+        background: #f0f0f0;
+        border: 2px solid #667eea;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 0.8em;
+        transition: all 0.3s;
+        color: #667eea;
+        font-weight: bold;
+        z-index: 10;
+    }
+
+    @media (min-width: 768px) {
+        .chime-test-btn {
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            font-size: 0.9em;
+        }
+    }
+
+    .chime-test-btn:hover {
+        background: #667eea;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+
+    h1 {
+        text-align: center;
+        color: #333;
+        margin-bottom: 20px;
+        font-size: 1.5em;
+        padding-right: 80px;
+    }
+
+    @media (min-width: 768px) {
+        h1 {
+            font-size: 2em;
+            margin-bottom: 30px;
+            padding-right: 0;
+        }
+    }
+
+    .current-time {
+        text-align: center;
+        margin-bottom: 15px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    #clockCanvas {
+        border-radius: 50%;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        width: 200px;
+        height: 200px;
+    }
+
+    @media (min-width: 768px) {
+        .current-time {
+            margin-bottom: 20px;
+        }
+        
+        #clockCanvas {
+            width: 250px;
+            height: 250px;
+        }
+    }
+
+    .current-subject {
+        text-align: center;
+        font-size: 1.3em;
+        padding: 15px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 10px;
+        margin-bottom: 15px;
+        min-height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    @media (min-width: 768px) {
+        .current-subject {
+            font-size: 1.8em;
+            padding: 20px;
+            margin-bottom: 30px;
+            min-height: 80px;
+        }
+    }
+
+    .time-remaining {
+        text-align: center;
+        font-size: 1.2em;
+        color: #666;
+        margin-bottom: 15px;
+    }
+
+    @media (min-width: 768px) {
+        .time-remaining {
+            font-size: 1.5em;
+            margin-bottom: 30px;
+        }
+    }
+
+    .schedule {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 15px;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    @media (min-width: 768px) {
+        .schedule {
+            padding: 20px;
+            max-height: 400px;
+        }
+    }
+
+    .schedule-item {
+        padding: 10px;
+        margin-bottom: 8px;
+        border-radius: 8px;
+        background: white;
+        border-left: 4px solid #ddd;
+        transition: all 0.3s;
+    }
+
+    @media (min-width: 768px) {
+        .schedule-item {
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+    }
+
+    .schedule-item.active {
+        background: #e3f2fd;
+        border-left-color: #667eea;
+        transform: scale(1.02);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+    }
+
+    .schedule-item.completed {
+        opacity: 0.5;
+        background: #f5f5f5;
+    }
+
+    .schedule-item-time {
+        font-weight: bold;
+        color: #667eea;
+        font-size: 0.95em;
+    }
+
+    .schedule-item-subject {
+        color: #333;
+        font-size: 1em;
+        margin-top: 5px;
+    }
+
+    @media (min-width: 768px) {
+        .schedule-item-time {
+            font-size: 1.1em;
+        }
+        
+        .schedule-item-subject {
+            font-size: 1.2em;
+        }
+    }
+
+    .controls {
+        margin-top: 15px;
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    button {
+        padding: 12px 24px;
+        font-size: 0.95em;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-weight: bold;
+        min-width: 100px;
+        touch-action: manipulation;
+    }
+
+    @media (min-width: 768px) {
+        .controls {
+            margin-top: 20px;
+        }
+        
+        button {
+            padding: 12px 30px;
+            font-size: 1em;
+            min-width: 120px;
+        }
+    }
+
+    .start-btn {
+        background: #667eea;
+        color: white;
+    }
+
+    .start-btn:hover {
+        background: #5568d3;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    .reset-btn {
+        background: #e74c3c;
+        color: white;
+    }
+
+    .reset-btn:hover {
+        background: #c0392b;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(231, 76, 60, 0.4);
+    }
+
+    .status {
+        text-align: center;
+        margin-top: 15px;
+        font-size: 0.9em;
+        color: #666;
+    }
+
+    @media (min-width: 768px) {
+        .status {
+            margin-top: 20px;
+            font-size: 1em;
+        }
+    }
+</style>
+```
+
+</head>
+<body>
+    <div class="container">
+        <button class="chime-test-btn" onclick="playChime()">🔔 チャイム確認</button>
+
+```
+    <h1>📝 模試タイマー</h1>
+    
+    <div class="current-time">
+        <canvas id="clockCanvas" width="250" height="250"></canvas>
+    </div>
+    
+    <div class="current-subject" id="currentSubject">
+        開始ボタンを押してください
+    </div>
+    
+    <div class="time-remaining" id="timeRemaining"></div>
+    
+    <div class="controls">
+        <button class="start-btn" id="startBtn" onclick="startTimer()">開始</button>
+        <button class="reset-btn" onclick="resetTimer()">リセット</button>
+    </div>
+    
+    <div class="status" id="status"></div>
+    
+    <div class="schedule" id="schedule"></div>
+</div>
+
+<script>
+    let startTime = null;
+    let timerInterval = null;
+    let scheduleData = [];
+    let audioContext = null;
+
+    // アナログ時計を描画する関数
+    function drawClock() {
+        const canvas = document.getElementById('clockCanvas');
+        const ctx = canvas.getContext('2d');
+        const now = new Date();
+        const radius = canvas.width / 2;
+        
+        // キャンバスをクリア
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // 時計の背景
+        ctx.beginPath();
+        ctx.arc(radius, radius, radius - 10, 0, 2 * Math.PI);
+        ctx.fillStyle = 'white';
+        ctx.fill();
+        ctx.strokeStyle = '#667eea';
+        ctx.lineWidth = 8;
+        ctx.stroke();
+        
+        // 中心点
+        ctx.translate(radius, radius);
+        
+        // 数字を描画
+        ctx.font = '20px Arial';
+        ctx.fillStyle = '#333';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let num = 1; num <= 12; num++) {
+            const ang = num * Math.PI / 6;
+            const x = (radius - 35) * Math.sin(ang);
+            const y = -(radius - 35) * Math.cos(ang);
+            ctx.fillText(num.toString(), x, y);
+        }
+        
+        // 時刻の取得
+        const hour = now.getHours() % 12;
+        const minute = now.getMinutes();
+        const second = now.getSeconds();
+        
+        // 時針
+        const hourAngle = (hour * Math.PI / 6) + (minute * Math.PI / 360);
+        ctx.save();
+        ctx.rotate(hourAngle);
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -(radius - 80));
+        ctx.stroke();
+        ctx.restore();
+        
+        // 分針
+        const minuteAngle = (minute * Math.PI / 30) + (second * Math.PI / 1800);
+        ctx.save();
+        ctx.rotate(minuteAngle);
+        ctx.strokeStyle = '#667eea';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -(radius - 50));
+        ctx.stroke();
+        ctx.restore();
+        
+        // 秒針
+        const secondAngle = second * Math.PI / 30;
+        ctx.save();
+        ctx.rotate(secondAngle);
+        ctx.strokeStyle = '#e74c3c';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -(radius - 40));
+        ctx.stroke();
+        ctx.restore();
+        
+        // 中心の円
+        ctx.beginPath();
+        ctx.arc(0, 0, 8, 0, 2 * Math.PI);
+        ctx.fillStyle = '#667eea';
+        ctx.fill();
+        
+        ctx.translate(-radius, -radius);
+    }
+
+    // チャイム音を生成する関数（ウェストミンスターの鐘風 × 2セット）
+    function playChime() {
+        if (!audioContext) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        // ウェストミンスターの鐘のメロディ
+        // 前半: ファ・ラ・ソ・ド (F4・A4・G4・C4)
+        const melody1 = [
+            { freq: 349.23, duration: 0.5 },    // F4 (ファ)
+            { freq: 440.00, duration: 0.5 },    // A4 (ラ)
+            { freq: 392.00, duration: 0.5 },    // G4 (ソ)
+            { freq: 261.63, duration: 0.8 }     // C4 (ド)
+        ];
+
+        // 後半: ファ・ソ・ラ・ファ (F4・G4・A4・F4)
+        const melody2 = [
+            { freq: 349.23, duration: 0.5 },    // F4 (ファ)
+            { freq: 392.00, duration: 0.5 },    // G4 (ソ)
+            { freq: 440.00, duration: 0.5 },    // A4 (ラ)
+            { freq: 349.23, duration: 0.8 }     // F4 (ファ)
+        ];
+
+        const now = audioContext.currentTime;
+        let currentTime = 0;
+
+        // 2セット繰り返す
+        for (let set = 0; set < 2; set++) {
+            // 前半
+            melody1.forEach((note) => {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = note.freq;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0, now + currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.3, now + currentTime + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + currentTime + note.duration);
+                
+                oscillator.start(now + currentTime);
+                oscillator.stop(now + currentTime + note.duration);
+                
+                currentTime += note.duration + 0.1;
+            });
+            
+            // 間隔
+            currentTime += 0.3;
+            
+            // 後半
+            melody2.forEach((note) => {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = note.freq;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0, now + currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.3, now + currentTime + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + currentTime + note.duration);
+                
+                oscillator.start(now + currentTime);
+                oscillator.stop(now + currentTime + note.duration);
+                
+                currentTime += note.duration + 0.1;
+            });
+            
+            // セット間の間隔
+            if (set === 0) {
+                currentTime += 0.4;
+            }
+        }
+    }
+
+    // 予鈴音を生成する関数（短い単音）
+    function playPreChime() {
+        if (!audioContext) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        const now = audioContext.currentTime;
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        oscillator.frequency.value = 880; // 高めの音
+        oscillator.type = 'sine';
+        
+        gainNode.gain.setValueAtTime(0, now);
+        gainNode.gain.linearRampToValueAtTime(0.25, now + 0.01);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+        
+        oscillator.start(now);
+        oscillator.stop(now + 0.6);
+    }
+
+    // スケジュールを初期化
+    function initSchedule() {
+        const now = new Date();
+        
+        scheduleData = [
+            { time: 0, duration: 10, subject: '準備時間', chime: false },
+            { time: 10, duration: 50, subject: '国語', chime: true },
+            { time: 65, duration: 0, subject: '予鈴', chime: true, isPreChime: true },
+            { time: 70, duration: 50, subject: '英語', chime: true },
+            { time: 125, duration: 0, subject: '予鈴', chime: true, isPreChime: true },
+            { time: 130, duration: 50, subject: '数学', chime: true },
+            { time: 185, duration: 20, subject: '休憩', chime: false },
+            { time: 210, duration: 50, subject: '理科', chime: true },
+            { time: 265, duration: 0, subject: '予鈴', chime: true, isPreChime: true },
+            { time: 270, duration: 50, subject: '社会', chime: true }
+        ];
+
+        // スケジュール表示を作成
+        const scheduleDiv = document.getElementById('schedule');
+        scheduleDiv.innerHTML = '';
+        
+        scheduleData.forEach((item, index) => {
+            const div = document.createElement('div');
+            div.className = 'schedule-item';
+            div.id = `schedule-${index}`;
+            
+            const startMinutes = item.time;
+            const startHour = Math.floor(startMinutes / 60);
+            const startMin = startMinutes % 60;
+            
+            let timeText;
+            if (item.duration === 0) {
+                timeText = `${String(startHour).padStart(2, '0')}:${String(startMin).padStart(2, '0')}`;
+            } else {
+                const endMinutes = item.time + item.duration;
+                const endHour = Math.floor(endMinutes / 60);
+                const endMin = endMinutes % 60;
+                timeText = `${String(startHour).padStart(2, '0')}:${String(startMin).padStart(2, '0')} ～ ${String(endHour).padStart(2, '0')}:${String(endMin).padStart(2, '0')}`;
+            }
+            
+            div.innerHTML = `
+                <div class="schedule-item-time">${timeText}</div>
+                <div class="schedule-item-subject">${item.subject}${item.duration > 0 ? ` (${item.duration}分)` : ''}</div>
+            `;
+            scheduleDiv.appendChild(div);
+        });
+    }
+
+    function startTimer() {
+        if (timerInterval) return;
+        
+        startTime = new Date();
+        document.getElementById('startBtn').disabled = true;
+        document.getElementById('status').textContent = 'タイマー実行中...';
+        
+        // 初回のチャイムを鳴らす（準備時間開始）
+        playChime();
+        
+        timerInterval = setInterval(updateTimer, 100);
+        updateTimer();
+    }
+
+    function updateTimer() {
+        const now = new Date();
+        const elapsedSeconds = Math.floor((now - startTime) / 1000); // 経過秒数
+        const elapsed = Math.floor(elapsedSeconds / 60); // 経過分数
+        
+        // アナログ時計を描画
+        drawClock();
+        
+        // 現在のスケジュールアイテムを見つける
+        let currentItem = null;
+        let currentIndex = -1;
+        
+        for (let i = scheduleData.length - 1; i >= 0; i--) {
+            if (elapsed >= scheduleData[i].time) {
+                currentItem = scheduleData[i];
+                currentIndex = i;
+                break;
+            }
+        }
+        
+        // チャイムを鳴らす処理
+        scheduleData.forEach((item, index) => {
+            if (item.chime && elapsed === item.time && !item.chimed) {
+                item.chimed = true;
+                if (item.isPreChime) {
+                    playPreChime();
+                } else {
+                    playChime();
+                }
+            }
+        });
+        
+        // スケジュールアイテムのハイライト更新
+        scheduleData.forEach((item, index) => {
+            const div = document.getElementById(`schedule-${index}`);
+            if (index < currentIndex) {
+                div.className = 'schedule-item completed';
+            } else if (index === currentIndex) {
+                div.className = 'schedule-item active';
+            } else {
+                div.className = 'schedule-item';
+            }
+        });
+        
+        if (currentItem) {
+            document.getElementById('currentSubject').textContent = currentItem.subject;
+            
+            // 残り時間を計算
+            if (currentItem.duration > 0) {
+                const endTimeSeconds = (currentItem.time + currentItem.duration) * 60;
+                const remainingSeconds = endTimeSeconds - elapsedSeconds;
+                
+                if (remainingSeconds > 0) {
+                    const remMin = Math.floor(remainingSeconds / 60);
+                    const remSec = remainingSeconds % 60;
+                    document.getElementById('timeRemaining').textContent = 
+                        `残り時間: ${remMin}分${String(remSec).padStart(2, '0')}秒`;
+                } else {
+                    document.getElementById('timeRemaining').textContent = '';
+                }
+            } else {
+                document.getElementById('timeRemaining').textContent = '';
+            }
+        }
+        
+        // 全て完了したか確認
+        const lastItem = scheduleData[scheduleData.length - 1];
+        if (elapsed >= lastItem.time + lastItem.duration) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            document.getElementById('currentSubject').textContent = '模試終了';
+            document.getElementById('timeRemaining').textContent = 'お疲れ様でした！';
+            document.getElementById('status').textContent = '';
+            document.getElementById('startBtn').disabled = false;
+            playChime();
+        }
+    }
+
+    function resetTimer() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+        
+        startTime = null;
+        drawClock();
+        document.getElementById('currentSubject').textContent = '開始ボタンを押してください';
+        document.getElementById('timeRemaining').textContent = '';
+        document.getElementById('status').textContent = '';
+        document.getElementById('startBtn').disabled = false;
+        
+        // チャイムフラグをリセット
+        scheduleData.forEach(item => {
+            item.chimed = false;
+        });
+        
+        // スケジュールのハイライトをリセット
+        scheduleData.forEach((item, index) => {
+            const div = document.getElementById(`schedule-${index}`);
+            div.className = 'schedule-item';
+        });
+    }
+
+    // ページ読み込み時に初期化
+    initSchedule();
+    drawClock();
+    
+    // 現在時刻の表示を更新（タイマー未起動時）
+    setInterval(() => {
+        if (!timerInterval) {
+            drawClock();
+        }
+    }, 1000);
+</script>
+```
+
+</body>
+</html>
